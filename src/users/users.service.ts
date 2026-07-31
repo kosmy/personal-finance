@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
+import { UpdateUserDto } from '../auth/dto/update-user';
 
 @Injectable()
 export class UsersService {
@@ -9,6 +10,15 @@ export class UsersService {
   create(data: Prisma.UserCreateInput) {
     return this.prisma.user.create({
       data,
+    });
+  }
+
+  async update(userId: string, { name }: UpdateUserDto) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        name,
+      },
     });
   }
 
