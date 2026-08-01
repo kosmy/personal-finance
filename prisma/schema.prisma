@@ -21,6 +21,42 @@ model User {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   refreshTokens RefreshToken[]
+  categories    Category[]
+  expenses      Expense[]
+}
+
+enum Currency {
+  EUR
+  USD
+}
+
+model Category {
+  id        String    @id @default(uuid())
+  name      String
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses  Expense[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Expense {
+  id          String    @id @default(uuid())
+  name        String
+  description String?
+  amount      Decimal   @db.Decimal(12, 2)
+  currency    Currency
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  expendedAt  DateTime
+
+  @@index([userId, categoryId])
 }
 
 model RefreshToken {
