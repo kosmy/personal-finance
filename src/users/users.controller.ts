@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { TokenPayload } from '../auth/strategies/jwt.strategy';
-import { UpdateUserDto } from '../auth/dto/update-user';
+import { UpdateUserDto } from './dto/update-user';
 
 @Controller('users')
 export class UsersController {
