@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -17,12 +18,30 @@ import { TokenPayload } from '../auth/strategies/jwt.strategy';
 export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 
+  throwIfNotFound(userId: string, id: string) {
+    const isExisting = Boolean(
+      this.categoriesService.findByUserIdAndId(userId, id),
+    );
+
+    if (!isExisting) {
+      throw new BadRequestException('Category not found');
+    }
+  }
+
   @Post()
   createCategory(
     @Request() { user: { userId } }: { user: TokenPayload },
-    @Body() createCategoryDto: CreateCategoryDto,
+    @Body() { name }: CreateCategoryDto,
   ) {
-    return this.categoriesService.create(userId, createCategoryDto);
+    const isExisting = Boolean(
+      this.categoriesService.findByUserIdAndName(userId, name),
+    );
+
+    if (!isExisting) {
+      throw new BadRequestException('Category with this name already exists');
+    }
+
+    return this.categoriesService.create(userId, { name });
   }
 
   @Get()
@@ -32,14 +51,22 @@ export class CategoriesController {
 
   @Patch(':id')
   updateCategory(
+    @Request() { user: { userId } }: { user: TokenPayload },
     @Param('id') id: string,
     @Body() updateCategoryDto: UpdateCategoryDto,
   ) {
+    this.throwIfNotFound(userId, id);
+
     return this.categoriesService.update(id, updateCategoryDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
+  remove(
+    @Request() { user: { userId } }: { user: TokenPayload },
+    @Param('id') id: string,
+  ) {
+    this.throwIfNotFound(userId, id);
+
     return this.categoriesService.remove(id);
   }
 }

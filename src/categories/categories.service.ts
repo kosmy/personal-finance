@@ -32,9 +32,19 @@ export class CategoriesService {
     });
   }
 
-  findOne(id: string) {
+  findByUserIdAndName(userId: string, name: string) {
+    return this.prismaService.category.findFirst({
+      where: {
+        userId,
+        name,
+      },
+    });
+  }
+
+  findByUserIdAndId(userId: string, id: string) {
     return this.prismaService.category.findUnique({
       where: {
+        userId,
         id,
       },
     });
