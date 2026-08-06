@@ -18,9 +18,9 @@ import { TokenPayload } from '../auth/strategies/jwt.strategy';
 export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 
-  throwIfNotFound(userId: string, id: string) {
+  async throwIfNotFound(userId: string, id: string) {
     const isExisting = Boolean(
-      this.categoriesService.findByUserIdAndId(userId, id),
+      await this.categoriesService.findByUserIdAndId(userId, id),
     );
 
     if (!isExisting) {
@@ -29,12 +29,12 @@ export class CategoriesController {
   }
 
   @Post()
-  createCategory(
+  async createCategory(
     @Request() { user: { userId } }: { user: TokenPayload },
     @Body() { name }: CreateCategoryDto,
   ) {
     const isExisting = Boolean(
-      this.categoriesService.findByUserIdAndName(userId, name),
+      await this.categoriesService.findByUserIdOrGlobalAndName(userId, name),
     );
 
     if (!isExisting) {
@@ -45,28 +45,40 @@ export class CategoriesController {
   }
 
   @Get()
-  getAllCategories() {
-    return this.categoriesService.findAll();
+  getAllCategoriesByUserId(
+    @Request() { user: { userId } }: { user: TokenPayload },
+  ) {
+    return this.categoriesService.findAllByUserId(userId);
+  }
+
+  @Get(':id')
+  async getCategory(
+    @Request() { user: { userId } }: { user: TokenPayload },
+    @Param('id') id: string,
+  ) {
+    await this.throwIfNotFound(userId, id);
+
+    return this.categoriesService.findByUserIdAndId(userId, id);
   }
 
   @Patch(':id')
-  updateCategory(
+  async updateCategory(
     @Request() { user: { userId } }: { user: TokenPayload },
     @Param('id') id: string,
     @Body() updateCategoryDto: UpdateCategoryDto,
   ) {
-    this.throwIfNotFound(userId, id);
+    await this.throwIfNotFound(userId, id);
 
-    return this.categoriesService.update(id, updateCategoryDto);
+    return this.categoriesService.update(id, updateCategoryDto, userId);
   }
 
   @Delete(':id')
-  remove(
+  async remove(
     @Request() { user: { userId } }: { user: TokenPayload },
     @Param('id') id: string,
   ) {
-    this.throwIfNotFound(userId, id);
+    await this.throwIfNotFound(userId, id);
 
-    return this.categoriesService.remove(id);
+    return this.categoriesService.remove(id, userId);
   }
 }

@@ -15,28 +15,33 @@ export class CategoriesService {
     });
   }
 
-  update(id: string, data: UpdateCategoryDto) {
+  update(id: string, data: UpdateCategoryDto, userId: string) {
     return this.prismaService.category.update({
       where: {
         id,
+        userId,
       },
       data,
     });
   }
 
-  remove(id: string) {
+  remove(id: string, userId: string) {
     return this.prismaService.category.delete({
       where: {
         id,
+        userId,
       },
     });
   }
 
-  findByUserIdAndName(userId: string, name: string) {
+  findByUserIdOrGlobalAndName(userId: string, name: string) {
     return this.prismaService.category.findFirst({
       where: {
-        userId,
         name,
+        OR: [{ userId }, { userId: null }],
+      },
+      orderBy: {
+        userId: 'desc',
       },
     });
   }
@@ -50,7 +55,20 @@ export class CategoriesService {
     });
   }
 
-  findAll() {
-    return this.prismaService.category.findMany();
+  findByUserIdOrGlobalAndId(userId: string, id: string) {
+    return this.prismaService.category.findUnique({
+      where: {
+        id,
+        OR: [{ userId }, { userId: null }],
+      },
+    });
+  }
+
+  findAllByUserId(userId: string) {
+    return this.prismaService.category.findMany({
+      where: {
+        OR: [{ userId }, { userId: null }],
+      },
+    });
   }
 }
