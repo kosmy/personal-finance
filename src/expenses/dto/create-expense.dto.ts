@@ -1,8 +1,14 @@
-import { IsEnum, IsNotEmpty, IsOptional, Matches } from 'class-validator';
+import {
+  IsDate,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  Matches,
+} from 'class-validator';
 import { Currency } from '../../../generated/prisma/enums';
 import { Type } from 'class-transformer';
 
-const AMOUNT_REGEX = /^\d{1,10}(\.\d{1,2})?$/;
+export const AMOUNT_REGEX = /^\d{1,10}(\.\d{1,2})?$/;
 
 export class CreateExpenseDto {
   @IsNotEmpty()
@@ -25,5 +31,6 @@ export class CreateExpenseDto {
   categoryId: string;
 
   @Type(() => Date)
+  @IsDate()
   expendedAt: Date;
 }

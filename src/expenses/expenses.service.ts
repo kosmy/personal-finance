@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CreateExpenseDto } from './dto/create-expense.dto';
 import { UpdateExpenseDto } from './dto/update-expense.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { FindExpensesDto } from './dto/find-expenses.dto';
 
 @Injectable()
 export class ExpensesService {
@@ -16,12 +17,53 @@ export class ExpensesService {
     });
   }
 
-  findAllByUserId(userId: string) {
-    return this.prismaService.expense.findMany({
-      where: {
-        userId,
+  async findAllByUserIdPaginated(
+    userId: string,
+    {
+      page,
+      limit,
+      amountMin,
+      amountMax,
+      dateFrom,
+      dateTo,
+      sortBy,
+      sortOrder,
+      categoryId,
+      currency,
+    }: FindExpensesDto,
+  ) {
+    const where = {
+      userId,
+      amount: {
+        gte: amountMin,
+        lte: amountMax,
       },
-    });
+      expendedAt: {
+        gte: dateFrom,
+        lte: dateTo,
+      },
+      categoryId,
+      currency,
+    };
+
+    const [total, data] = await Promise.all([
+      this.prismaService.expense.count({
+        where,
+      }),
+      this.prismaService.expense.findMany({
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
+        where,
+      }),
+    ]);
+
+    return {
+      data,
+      total,
+    };
   }
 
   create(userId: string, data: CreateExpenseDto) {

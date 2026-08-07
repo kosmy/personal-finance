@@ -37,7 +37,7 @@ export class CategoriesController {
       await this.categoriesService.findByUserIdOrGlobalAndName(userId, name),
     );
 
-    if (!isExisting) {
+    if (isExisting) {
       throw new BadRequestException('Category with this name already exists');
     }
 

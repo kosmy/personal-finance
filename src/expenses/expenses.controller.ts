@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Request,
 } from '@nestjs/common';
 import { ExpensesService } from './expenses.service';
@@ -14,6 +15,7 @@ import { CreateExpenseDto } from './dto/create-expense.dto';
 import { UpdateExpenseDto } from './dto/update-expense.dto';
 import { TokenPayload } from '../auth/strategies/jwt.strategy';
 import { CategoriesService } from '../categories/categories.service';
+import { FindExpensesDto } from './dto/find-expenses.dto';
 
 @Controller('expenses')
 export class ExpensesController {
@@ -67,8 +69,11 @@ export class ExpensesController {
   }
 
   @Get()
-  getAllExpenses(@Request() { user: { userId } }: { user: TokenPayload }) {
-    return this.expensesService.findAllByUserId(userId);
+  getExpenses(
+    @Request() { user: { userId } }: { user: TokenPayload },
+    @Query() params: FindExpensesDto,
+  ) {
+    return this.expensesService.findAllByUserIdPaginated(userId, params);
   }
 
   @Patch(':id')
