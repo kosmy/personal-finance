@@ -4,7 +4,6 @@ import { SignInDto } from './dto/sign-in.dto';
 import { UsersService } from '../users/users.service';
 import * as argon2 from 'argon2';
 import { JwtService } from '@nestjs/jwt';
-import { env } from 'process';
 import { TokenPayload } from './strategies/jwt.strategy';
 
 import type { User } from '../../generated/prisma/client';
@@ -12,6 +11,7 @@ import { RefreshDto } from './dto/refresh.dto';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import ms from 'ms';
+import { ConfigService } from '@nestjs/config';
 
 export type AuthenticatedUser = Omit<User, 'passwordHash'>;
 
@@ -31,6 +31,7 @@ export class AuthService {
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
     private readonly prismaService: PrismaService,
+    private readonly configService: ConfigService,
   ) {}
 
   async signUp({ email, password, name }: SignUpDto) {
@@ -52,7 +53,10 @@ export class AuthService {
         familyId,
         tokenHash: createHash('sha256').update(newRefreshToken).digest('hex'),
         expiresAt: new Date(
-          Date.now() + ms(env.JWT_REFRESH_EXPIRES_IN as ms.StringValue),
+          Date.now() +
+            ms(
+              this.configService.get<ms.StringValue>('JWT_REFRESH_EXPIRES_IN')!,
+            ),
         ),
       },
     });
@@ -62,7 +66,7 @@ export class AuthService {
 
   async createAccessToken(payload: TokenPayload) {
     return this.jwtService.signAsync(payload, {
-      secret: env.JWT_SECRET,
+      secret: this.configService.get<string>('JWT_SECRET'),
     });
   }
 

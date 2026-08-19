@@ -6,14 +6,16 @@ import { AuthModule } from './auth/auth.module';
 import { ConfigModule } from '@nestjs/config';
 import { CategoriesModule } from './categories/categories.module';
 import { ExpensesModule } from './expenses/expenses.module';
+import { validate } from './config/env.validation';
 
 @Module({
   imports: [
-    PrismaModule,
-    AuthModule,
     ConfigModule.forRoot({
       isGlobal: true,
+      validate,
     }),
+    PrismaModule,
+    AuthModule,
     CategoriesModule,
     ExpensesModule,
   ],
