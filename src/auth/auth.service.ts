@@ -12,6 +12,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import ms from 'ms';
 import { ConfigService } from '@nestjs/config';
+import { Logger } from 'nestjs-pino';
 
 export type AuthenticatedUser = Omit<User, 'passwordHash'>;
 
@@ -32,6 +33,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly prismaService: PrismaService,
     private readonly configService: ConfigService,
+    private readonly logger: Logger,
   ) {}
 
   async signUp({ email, password, name }: SignUpDto) {
@@ -71,6 +73,8 @@ export class AuthService {
   }
 
   async signIn({ email, id, name }: AuthenticatedUser): Promise<TokenResponse> {
+    this.logger.log('User signed in', { email, id, name });
+
     return {
       access_token: await this.createAccessToken({ userId: id, email }),
       refresh_token: await this.createRefreshToken({
@@ -99,6 +103,11 @@ export class AuthService {
     }
 
     if (token.revokedAt !== null) {
+      this.logger.warn('Token reused', {
+        userId: token.userId,
+        familyId: token.familyId,
+      });
+
       const { familyId } = token;
       await this.prismaService.refreshToken.updateMany({
         where: { familyId },
@@ -109,6 +118,7 @@ export class AuthService {
     }
 
     if (token.expiresAt < new Date()) {
+      this.logger.log('Token expired');
       await this.revokeRefreshToken(token.id);
       throw new UnauthorizedException();
     }
@@ -122,8 +132,15 @@ export class AuthService {
     const result = await this.revokeRefreshToken(token.id);
 
     if (result.count !== 1) {
+      this.logger.warn('Refresh token race lost', {
+        userId: token.userId,
+        familyId: token.familyId,
+        tokenId: token.id,
+      });
       throw new UnauthorizedException();
     }
+
+    this.logger.log('Token updated');
 
     return {
       access_token: await this.createAccessToken({
@@ -141,6 +158,7 @@ export class AuthService {
     const user = await this.usersService.findByEmail(data.email);
 
     if (!user) {
+      this.logger.warn('User not found');
       return null;
     }
 
@@ -150,6 +168,7 @@ export class AuthService {
     );
 
     if (!isPasswordValid) {
+      this.logger.warn('Invalid password');
       throw new UnauthorizedException();
     }
 
