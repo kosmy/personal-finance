@@ -40,7 +40,7 @@ export class ExpensesController {
     );
 
     if (!isExisting) {
-      throw new BadRequestException('Category not found');
+      throw new BadRequestException('Expense not found');
     }
   }
 
@@ -84,7 +84,10 @@ export class ExpensesController {
   ) {
     const { categoryId } = updateExpenseDto;
 
-    await this.throwIfCategoryNotFound(userId, categoryId);
+    if (categoryId) {
+      await this.throwIfCategoryNotFound(userId, categoryId);
+    }
+
     await this.throwIfExpenseNotFound(userId, id);
 
     return this.expensesService.update(id, updateExpenseDto, userId);
