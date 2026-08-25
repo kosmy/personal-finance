@@ -13,6 +13,7 @@ const schema = Joi.object({
   NODE_ENV: Joi.string()
     .valid('development', 'production', 'test')
     .default('development'),
+  CORS_ORIGIN: Joi.string().default('http://localhost:5173'),
 });
 
 export function validate(
