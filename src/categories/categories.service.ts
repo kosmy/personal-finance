@@ -15,6 +15,14 @@ export class CategoriesService {
     });
   }
 
+  createSystem({ name }: CreateCategoryDto) {
+    return this.prismaService.category.create({
+      data: {
+        name,
+      },
+    });
+  }
+
   update(id: string, data: UpdateCategoryDto, userId: string) {
     return this.prismaService.category.update({
       where: {

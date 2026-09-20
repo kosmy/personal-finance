@@ -8,11 +8,15 @@ import {
   Patch,
   Post,
   Request,
+  UseGuards,
 } from '@nestjs/common';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { TokenPayload } from '../auth/strategies/jwt.strategy';
+import { Roles } from '../auth/decorators/role';
+import { Role } from '../../generated/prisma/enums';
+import { RolesGuard } from '../auth/guards/roles.guard';
 
 @Controller('categories')
 export class CategoriesController {
@@ -80,5 +84,12 @@ export class CategoriesController {
     await this.throwIfNotFound(userId, id);
 
     return this.categoriesService.remove(id, userId);
+  }
+
+  @Roles(Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Post('system')
+  async createSystemCategory(@Body() { name }: CreateCategoryDto) {
+    return this.categoriesService.createSystem({ name });
   }
 }
