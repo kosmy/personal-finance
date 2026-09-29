@@ -18,6 +18,18 @@ enum Role {
   USER
 }
 
+enum Status {
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
+enum Period {
+  WEEK
+  MONTH
+  YEAR
+}
+
 model User {
   id            String         @id @default(uuid())
   name          String?
@@ -29,6 +41,7 @@ model User {
   categories    Category[]
   expenses      Expense[]
   role          Role           @default(USER)
+  subscriptions Subscription[]
 }
 
 enum Currency {
@@ -37,30 +50,33 @@ enum Currency {
 }
 
 model Category {
-  id        String    @id @default(uuid())
-  name      String
-  userId    String?
-  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expenses  Expense[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id            String         @id @default(uuid())
+  name          String
+  userId        String?
+  user          User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses      Expense[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  subscriptions Subscription[]
 
   @@index([userId, name])
 }
 
 model Expense {
-  id          String    @id @default(uuid())
-  name        String
-  description String?
-  amount      Decimal   @db.Decimal(12, 2)
-  currency    Currency
-  categoryId  String?
-  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  expendedAt  DateTime
+  id             String        @id @default(uuid())
+  name           String
+  description    String?
+  amount         Decimal       @db.Decimal(12, 2)
+  currency       Currency
+  categoryId     String?
+  category       Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  expendedAt     DateTime
 
   @@index([userId, categoryId])
 }
@@ -77,4 +93,25 @@ model RefreshToken {
   createdAt DateTime  @default(now())
 
   @@index([familyId])
+}
+
+model Subscription {
+  id          String    @id @default(uuid())
+  name        String
+  amount      Decimal   @db.Decimal(12, 2)
+  currency    Currency
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      Status    @default(ACTIVE)
+  period      Period
+  interval    Int
+  nextBilling DateTime
+  cancelledAt DateTime?
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  expenses    Expense[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, nextBilling])
 }
