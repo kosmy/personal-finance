@@ -75,15 +75,6 @@ export class ExpensesService {
     });
   }
 
-  findByUserIdAndCategoryId(userId: string, categoryId: string) {
-    return this.prismaService.expense.findFirst({
-      where: {
-        userId,
-        categoryId,
-      },
-    });
-  }
-
   update(id: string, data: UpdateExpenseDto, userId: string) {
     return this.prismaService.expense.update({
       where: {
