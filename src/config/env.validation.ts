@@ -14,6 +14,8 @@ const schema = Joi.object({
     .valid('development', 'production', 'test')
     .default('development'),
   CORS_ORIGIN: Joi.string().default('http://localhost:5173'),
+  REDIS_HOST: Joi.string().default('localhost'),
+  REDIS_PORT: Joi.number().default(6379),
 });
 
 export function validate(

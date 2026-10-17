@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { APP_FILTER } from '@nestjs/core';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { BullModule } from '@nestjs/bullmq';
 
 @Module({
   imports: [
@@ -47,6 +48,15 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
     CategoriesModule,
     ExpensesModule,
     SubscriptionsModule,
+    BullModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        connection: {
+          host: config.get<string>('REDIS_HOST'),
+          port: config.get<number>('REDIS_PORT'),
+        },
+      }),
+    }),
   ],
   controllers: [AppController],
   providers: [
