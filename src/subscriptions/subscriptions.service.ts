@@ -1,12 +1,28 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { CreateSubscriptionDto } from './dto/create-subscription.dto';
 import { UpdateSubscriptionDto } from './dto/update-subscription.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { ALLOWED_STATUS_MAP } from './subscription-status.constants';
+import { Queue } from 'bullmq';
+import { InjectQueue } from '@nestjs/bullmq';
 
 @Injectable()
-export class SubscriptionsService {
-  constructor(private readonly prismaService: PrismaService) {}
+export class SubscriptionsService implements OnModuleInit {
+  constructor(
+    private readonly prismaService: PrismaService,
+    @InjectQueue('subscriptions-scan') private readonly scanQueue: Queue,
+  ) {}
+
+  async onModuleInit() {
+    await this.scanQueue.upsertJobScheduler(
+      'subscriptions-scan-scheduler',
+      { every: 60000 },
+      {
+        name: 'scan',
+      },
+    );
+  }
+
   create(userId: string, data: CreateSubscriptionDto) {
     return this.prismaService.subscription.create({
       data: {
