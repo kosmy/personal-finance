@@ -4,7 +4,28 @@ import { Job } from 'bullmq';
 import { Period } from '../../../generated/prisma/enums';
 import { addMonths, addWeeks, addYears } from 'date-fns';
 
-const getBillingDate = (
+const getBillingDates = (
+  nextBilling: Date,
+  period: Period,
+  interval: number,
+): [Array<Date>, Date] => {
+  const now = new Date();
+
+  const dates: Array<Date> = [];
+
+  while (nextBilling <= now) {
+    if (dates.length === 100) {
+      throw new Error('Too many billing dates generated.');
+    }
+
+    dates.push(nextBilling);
+    nextBilling = getNextBillingDate(nextBilling, period, interval);
+  }
+
+  return [dates, nextBilling];
+};
+
+const getNextBillingDate = (
   currentDate: Date,
   period: Period,
   interval: number,
@@ -32,21 +53,27 @@ export class SubscriptionsBillingProcessor extends WorkerHost {
       where: { id: subscriptionId },
     });
 
-    if (!subscription) {
+    if (!subscription || subscription.status !== 'ACTIVE') {
       return;
     }
 
+    const [billingDates, nextBilling] = getBillingDates(
+      subscription.nextBilling,
+      subscription.period,
+      subscription.interval,
+    );
+
     await this.prismaService.$transaction(async (prisma) => {
-      await prisma.expense.create({
-        data: {
+      await prisma.expense.createMany({
+        data: billingDates.map((expendedAt) => ({
           subscriptionId,
           userId: subscription.userId,
           categoryId: subscription.categoryId,
           name: subscription.name,
           amount: subscription.amount,
           currency: subscription.currency,
-          expendedAt: subscription.nextBilling,
-        },
+          expendedAt,
+        })),
       });
 
       await prisma.subscription.update({
@@ -54,11 +81,7 @@ export class SubscriptionsBillingProcessor extends WorkerHost {
           id: subscriptionId,
         },
         data: {
-          nextBilling: getBillingDate(
-            subscription.nextBilling,
-            subscription.period,
-            subscription.interval,
-          ),
+          nextBilling,
         },
       });
     });

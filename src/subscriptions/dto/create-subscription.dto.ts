@@ -1,4 +1,11 @@
-import { IsDate, IsEnum, IsInt, IsNotEmpty, Matches } from 'class-validator';
+import {
+  IsDate,
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  Matches,
+  Min,
+} from 'class-validator';
 import { AMOUNT_REGEX } from '../../expenses/dto/create-expense.dto';
 import { Currency, Period } from '../../../generated/prisma/enums';
 import { Type } from 'class-transformer';
@@ -25,6 +32,7 @@ export class CreateSubscriptionDto {
 
   @Type(() => Number)
   @IsInt()
+  @Min(1)
   interval: number;
 
   @Type(() => Date)
