@@ -2,12 +2,19 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Job } from 'bullmq';
 import { Period } from '../../../generated/prisma/enums';
-import { addMonths, addWeeks, addYears } from 'date-fns';
+import {
+  addMonths,
+  addWeeks,
+  addYears,
+  getDaysInMonth,
+  setDate,
+} from 'date-fns';
 
 const getBillingDates = (
   nextBilling: Date,
   period: Period,
   interval: number,
+  anchorDay: number,
 ): [Array<Date>, Date] => {
   const now = new Date();
 
@@ -19,7 +26,7 @@ const getBillingDates = (
     }
 
     dates.push(nextBilling);
-    nextBilling = getNextBillingDate(nextBilling, period, interval);
+    nextBilling = getNextBillingDate(nextBilling, period, interval, anchorDay);
   }
 
   return [dates, nextBilling];
@@ -29,6 +36,7 @@ const getNextBillingDate = (
   currentDate: Date,
   period: Period,
   interval: number,
+  anchorDay: number,
 ) => {
   const periodHandler: Record<Period, (date: Date, interval: number) => Date> =
     {
@@ -37,7 +45,13 @@ const getNextBillingDate = (
       YEAR: addYears,
     };
 
-  return periodHandler[period](currentDate, interval);
+  const result = periodHandler[period](currentDate, interval);
+
+  if (period === 'WEEK') {
+    return result;
+  }
+
+  return setDate(result, Math.min(anchorDay, getDaysInMonth(result)));
 };
 
 @Processor('subscriptions-billing', { concurrency: 5 })
@@ -61,6 +75,7 @@ export class SubscriptionsBillingProcessor extends WorkerHost {
       subscription.nextBilling,
       subscription.period,
       subscription.interval,
+      subscription.billingAnchorDay,
     );
 
     await this.prismaService.$transaction(async (prisma) => {

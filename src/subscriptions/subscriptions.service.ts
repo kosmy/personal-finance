@@ -28,6 +28,7 @@ export class SubscriptionsService implements OnModuleInit {
       data: {
         ...data,
         userId,
+        billingAnchorDay: data.nextBilling.getUTCDate(),
       },
     });
   }
@@ -55,7 +56,12 @@ export class SubscriptionsService implements OnModuleInit {
         id,
         userId,
       },
-      data,
+      data: {
+        ...data,
+        ...(data.nextBilling && {
+          billingAnchorDay: data.nextBilling.getUTCDate(),
+        }),
+      },
     });
   }
 
