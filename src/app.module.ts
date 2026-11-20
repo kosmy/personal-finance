@@ -13,6 +13,7 @@ import { APP_FILTER } from '@nestjs/core';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { BullModule } from '@nestjs/bullmq';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { BullModule } from '@nestjs/bullmq';
         },
       }),
     }),
+    NotificationsModule,
   ],
   controllers: [AppController],
   providers: [

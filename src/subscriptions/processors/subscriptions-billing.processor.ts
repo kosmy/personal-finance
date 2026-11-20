@@ -9,6 +9,7 @@ import {
   getDaysInMonth,
   setDate,
 } from 'date-fns';
+import { NotificationsService } from '../../notifications/notifications.service';
 
 const getBillingDates = (
   nextBilling: Date,
@@ -56,7 +57,10 @@ const getNextBillingDate = (
 
 @Processor('subscriptions-billing', { concurrency: 5 })
 export class SubscriptionsBillingProcessor extends WorkerHost {
-  constructor(private readonly prismaService: PrismaService) {
+  constructor(
+    private readonly prismaService: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {
     super();
   }
 
@@ -65,6 +69,13 @@ export class SubscriptionsBillingProcessor extends WorkerHost {
 
     const subscription = await this.prismaService.subscription.findUnique({
       where: { id: subscriptionId },
+      include: {
+        user: {
+          select: {
+            email: true,
+          },
+        },
+      },
     });
 
     if (!subscription || subscription.status !== 'ACTIVE') {
@@ -77,6 +88,10 @@ export class SubscriptionsBillingProcessor extends WorkerHost {
       subscription.interval,
       subscription.billingAnchorDay,
     );
+
+    if (billingDates.length === 0) {
+      return;
+    }
 
     await this.prismaService.$transaction(async (prisma) => {
       await prisma.expense.createMany({
@@ -99,6 +114,16 @@ export class SubscriptionsBillingProcessor extends WorkerHost {
           nextBilling,
         },
       });
+    });
+
+    await this.notificationsService.notifySubscriptionCharged({
+      email: subscription.user.email,
+      name: subscription.name,
+      currency: subscription.currency,
+      amount: subscription.amount.toString(),
+      chargesCount: billingDates.length,
+      subscriptionId: subscription.id,
+      nextBilling: nextBilling.toISOString(),
     });
   }
 }

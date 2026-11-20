@@ -5,6 +5,7 @@ import { CategoriesModule } from '../categories/categories.module';
 import { BullModule } from '@nestjs/bullmq';
 import { SubscriptionsScanProcessor } from './processors/subscriptions-scan.processor';
 import { SubscriptionsBillingProcessor } from './processors/subscriptions-billing.processor';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   controllers: [SubscriptionsController],
@@ -30,6 +31,7 @@ import { SubscriptionsBillingProcessor } from './processors/subscriptions-billin
         },
       },
     ),
+    NotificationsModule,
   ],
 })
 export class SubscriptionsModule {}
